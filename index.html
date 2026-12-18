@@ -16,14 +16,14 @@
     --hint: #9a9aab;
     --accent: #e53935;
     --accent-text: #ffffff;
-    --price: #ffc94d;
+    --price: #ffffff;
     --line: rgba(255,255,255,.08);
     --radius: 16px;
   }
   @media (prefers-color-scheme: light) {
     :root:not(.tg) {
       --bg: #f4f4f7; --bg2: #ffffff; --card: #ffffff; --text: #17171f;
-      --hint: #6e6e80; --price: #c77b00; --line: rgba(0,0,0,.08);
+      --hint: #6e6e80; --price: #17171f; --line: rgba(0,0,0,.08);
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -82,25 +82,54 @@
   /* ---------- сітка ---------- */
   main { padding: 12px 12px 24px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-  .card { background: var(--card); border-radius: var(--radius); overflow: hidden; text-align: left;
-    display: flex; flex-direction: column; padding: 0; transition: transform .12s; }
+  .grid { gap: 16px 12px; }
+  .card { background: none; text-align: left; display: flex; flex-direction: column; padding: 0; transition: transform .15s;
+    animation: cardIn .4s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(14px); } }
   .card:active { transform: scale(.97); }
-  .card .ph { aspect-ratio: 3/4; background: var(--bg2); position: relative; overflow: hidden; }
+  .card .ph { aspect-ratio: 3/4; background: var(--bg2); position: relative; overflow: hidden; border-radius: var(--radius);
+    box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+  html:not(.tg) .card .ph { box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+  .card .ph::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
   .card img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .25s; }
   .card img.ok { opacity: 1; }
   .card .num { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.6); color: #fff;
     font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 8px; backdrop-filter: blur(4px); }
-  .card .info { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+  .card .info { padding: 9px 2px 0; display: flex; flex-direction: column; gap: 2px; flex: 1; }
   .card .series { color: var(--hint); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .name { font-weight: 600; font-size: 13px; line-height: 1.25; display: -webkit-box;
     -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
-  .card .price { color: var(--price); font-weight: 700; font-size: 15px; }
+  .card .price { color: var(--price); font-weight: 800; font-size: 15px; }
   .card .price-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: auto; padding-top: 4px; }
   .card .add { flex: none; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); display: grid; place-items: center;
     font-size: 15px; transition: transform .15s; }
   .card .add.on { background: var(--accent); color: var(--accent-text); font-weight: 700; }
   .card .add:active { transform: scale(.85); }
 
+  .hero { position: relative; overflow: hidden; border-radius: 20px; padding: 18px 16px 16px; margin-bottom: 16px; color: #fff;
+    background: radial-gradient(120% 140% at 100% 0%, #ff6a5c 0%, #e53935 38%, #8e1414 100%);
+    box-shadow: 0 10px 30px rgba(229,57,53,.35); animation: cardIn .5s cubic-bezier(.2,.8,.2,1) both; }
+  .hero::before { content: ""; position: absolute; right: -40px; top: -40px; width: 170px; height: 170px; border-radius: 50%;
+    background: rgba(255,255,255,.09); }
+  .hero::after { content: ""; position: absolute; right: 50px; bottom: -70px; width: 140px; height: 140px; border-radius: 50%;
+    background: rgba(0,0,0,.12); }
+  .hero-top { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .hero-top img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid rgba(255,255,255,.85);
+    box-shadow: 0 4px 14px rgba(0,0,0,.3); background: #fff; }
+  .hero h2 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -.02em; }
+  .hero p { margin: 2px 0 0; font-size: 13px; opacity: .92; line-height: 1.35; }
+  .hero-btns { display: flex; gap: 8px; margin-top: 14px; position: relative; z-index: 1; flex-wrap: wrap; }
+  .hero-btns button { background: rgba(255,255,255,.18); color: #fff; border-radius: 999px; padding: 8px 13px; font-size: 13px;
+    font-weight: 600; backdrop-filter: blur(6px); }
+  .hero-btns button:first-child { background: #fff; color: #c62828; }
+  .hero[hidden] { display: none; }
+  /* 2. політ у кошик */
+  .fly { position: fixed; z-index: 60; pointer-events: none; object-fit: cover; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .cart-btn.bump { animation: bump .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes bump { 40% { transform: scale(1.3); } }
+  /* 6. конфеті */
+  #confetti { position: fixed; inset: 0; z-index: 70; pointer-events: none; width: 100%; height: 100%; }
   .upd-banner { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-bottom: 12px;
     background: var(--bg2); border-radius: var(--radius); padding: 10px; border: 1px solid var(--accent); }
   .price s.old, .d-price s.old, .cart-row .p s.old { color: var(--hint); font-weight: 400; font-size: .8em; margin-left: 4px; }
@@ -124,6 +153,9 @@
   .detail { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto;
     transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); visibility: hidden; }
   .detail.open { transform: none; visibility: visible; }
+  .detail.open .d-body { animation: bodyIn .45s .08s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes bodyIn { from { opacity: 0; transform: translateY(16px); } }
+  @media (prefers-reduced-motion: reduce) { .card, .detail.open .d-body, .hero { animation: none !important; } }
   .gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; background: var(--bg2); }
   .gallery::-webkit-scrollbar { display: none; }
   .gallery img { cursor: zoom-in; }
@@ -150,7 +182,7 @@
   .d-series { color: var(--hint); font-size: 13px; }
   .d-name { font-size: 22px; font-weight: 700; margin: 4px 0 6px; line-height: 1.2; }
   .d-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .d-price { color: var(--price); font-size: 24px; font-weight: 800; }
+  .d-price { color: var(--accent); font-size: 26px; font-weight: 800; }
   .d-num { background: var(--bg2); padding: 4px 9px; border-radius: 8px; font-size: 13px; font-weight: 600; }
   .d-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
   .d-tags button { color: var(--accent); background: var(--bg2); padding: 5px 10px; border-radius: 999px; font-size: 13px; }
@@ -195,9 +227,9 @@
   .pay small { display: block; color: var(--hint); font-size: 12px; margin-top: 2px; }
   .view-btn { flex: none; width: 36px; border-radius: 10px; background: var(--bg2); display: grid; place-items: center; }
   .view-btn svg { opacity: .8; }
-  #grid.compact { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
-  #grid.compact .card { border-radius: 12px; }
-  #grid.compact .info { padding: 6px 7px 8px; }
+  #grid.compact { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 8px; }
+  #grid.compact .ph { border-radius: 12px; }
+  #grid.compact .info { padding: 6px 1px 0; }
   #grid.compact .series { display: none; }
   #grid.compact .name { font-size: 11px; }
   #grid.compact .price { font-size: 12px; }
@@ -231,7 +263,7 @@
   .cart-row .p { color: var(--price); font-weight: 700; white-space: nowrap; }
   .cart-row .x { color: var(--hint); font-size: 22px; padding: 4px 6px; }
   .cart-total { display: flex; justify-content: space-between; align-items: center; padding: 14px 0 4px; font-size: 16px; }
-  .cart-total b { color: var(--price); font-size: 20px; }
+  .cart-total b { color: var(--accent); font-size: 20px; }
   .cart-sub { display: flex; justify-content: space-between; padding-top: 10px; color: var(--hint); font-size: 14px; }
   .cart-sub.disc { color: #3fbf6f; padding-top: 4px; }
   .cart-sub + .cart-total { padding-top: 6px; }
@@ -273,6 +305,11 @@
 </header>
 
 <main>
+  <section class="hero" id="hero">
+    <div class="hero-top"><img src="logo.jpg" alt="" onerror="this.remove()"><div><h2>22FunkoShop</h2>
+      <p>Оригінальні Funko Pop 🇺🇦<br>Відправка в день замовлення</p></div></div>
+    <div class="hero-btns"><button data-hero="reviews">⭐ Відгуки</button><button data-hero="channel">📣 Канал</button><button data-hero="insta">📸 Instagram</button></div>
+  </section>
   <div class="sale-banner" id="saleBanner" hidden></div>
   <button class="upd-banner" id="updBanner" hidden></button>
   <div class="grid" id="grid"></div>
@@ -509,7 +546,8 @@ if (tg) {
     if (p.secondary_bg_color) { r.setProperty("--bg2", p.secondary_bg_color); r.setProperty("--card", p.secondary_bg_color); }
     if (p.text_color) r.setProperty("--text", p.text_color);
     if (p.hint_color) r.setProperty("--hint", p.hint_color);
-    if (tg.colorScheme === "light") { r.setProperty("--price", "#c77b00"); r.setProperty("--line", "rgba(0,0,0,.08)"); }
+    r.setProperty("--price", p.text_color || "#ffffff");
+    if (tg.colorScheme === "light") { r.setProperty("--line", "rgba(0,0,0,.08)"); }
     try { tg.setHeaderColor("bg_color"); tg.setBackgroundColor(p.bg_color || "#17171f"); } catch (e) {}
   };
   applyTheme();
@@ -603,8 +641,8 @@ function filtered() {
 const addBtnHTML = (id) => cart.includes(id)
   ? `<span class="add on" role="button" aria-label="Прибрати з кошика">✓</span>`
   : `<span class="add" role="button" aria-label="Додати в кошик"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/></svg></span>`;
-const cardHTML = (it) => `
-  <button class="card" data-id="${it.id}">
+const cardHTML = (it, i = 0) => `
+  <button class="card" data-id="${it.id}" style="--i:${Math.min(i % PAGE, 12)}">
     <div class="ph">
       <img loading="lazy" src="${esc(it.photos[0].thumb)}" alt="" onload="this.classList.add('ok')" onerror="this.classList.add('ok')">
       ${it.num ? `<span class="num">#${esc(it.num)}</span>` : ""}
@@ -621,6 +659,7 @@ function render() {
   const list = filtered();
   $("count").textContent = `${list.length} ${plural(list.length, "фігурка", "фігурки", "фігурок")}`;
   $("grid").innerHTML = list.slice(0, state.shown).map(cardHTML).join("");
+  $("hero").hidden = !!(state.q || state.cat);
   $("empty").hidden = list.length > 0;
   if (!list.length) {
     const fav = state.cat === "@fav" && !state.q;
@@ -637,8 +676,14 @@ function plural(n, one, few, many) {
 }
 
 // нескінченна прокрутка
-$("more").addEventListener("click", () => { state.shown += PAGE; render(); });
-new IntersectionObserver((e) => { if (e[0].isIntersecting && !$("more").hidden) { state.shown += PAGE; render(); } },
+function loadMore() {
+  const list = filtered(), from = state.shown;
+  state.shown += PAGE;
+  $("grid").insertAdjacentHTML("beforeend", list.slice(from, state.shown).map(cardHTML).join(""));
+  $("more").hidden = list.length <= state.shown;
+}
+$("more").addEventListener("click", loadMore);
+new IntersectionObserver((e) => { if (e[0].isIntersecting && !$("more").hidden) loadMore(); },
   { root: tg ? null : document.querySelector("main"), rootMargin: "600px" }).observe($("more"));
 
 let qTimer;
@@ -661,7 +706,7 @@ document.addEventListener("click", (e) => {
   if (add) {
     const id = +add.closest(".card").dataset.id, it = ITEMS.find((x) => x.id === id);
     if (cart.includes(id)) { haptic(); cart = cart.filter((x) => x !== id); saveCart(); }
-    else if (it) addToCart(it);
+    else if (it) { flyToCart(add.closest(".card").querySelector("img")); addToCart(it); }
     return;
   }
   const c = e.target.closest(".card");
@@ -754,6 +799,41 @@ function saveCart() {
   if (cartOpen) renderCart();
   updateMain();
 }
+function flyToCart(img) {
+  const btn = $("cartBtn");
+  const bump = () => { btn.classList.remove("bump"); void btn.offsetWidth; btn.classList.add("bump"); };
+  if (!img || !img.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return bump();
+  const a = img.getBoundingClientRect(), b = btn.getBoundingClientRect();
+  const f = img.cloneNode(); f.className = "fly";
+  Object.assign(f.style, { left: a.left + "px", top: a.top + "px", width: a.width + "px", height: a.height + "px" });
+  document.body.appendChild(f);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  f.animate([
+    { transform: "translate(0,0) scale(1)", opacity: 1 },
+    { transform: `translate(${dx * .45}px, ${dy * .45 - 40}px) scale(.55)`, opacity: 1, offset: .45 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.08)`, opacity: .4 },
+  ], { duration: 650, easing: "cubic-bezier(.5,0,.6,1)" }).onfinish = () => { f.remove(); bump(); };
+}
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("canvas"); c.id = "confetti"; document.body.appendChild(c);
+  const dpr = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
+  const colors = ["#e53935", "#ffffff", "#ffc94d", "#ff7a6e", "#1e1e1e"];
+  const P = Array.from({ length: 140 }, (_, i) => ({
+    x: W / 2 + (Math.random() - .5) * 40, y: H * .7, vx: (Math.random() - .5) * 14, vy: -10 - Math.random() * 12,
+    s: 5 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: colors[i % colors.length] }));
+  const t0 = performance.now();
+  (function frame(t) {
+    const k = (t - t0) / 1800; x.clearRect(0, 0, W, H);
+    for (const p of P) {
+      p.vy += .38; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.globalAlpha = Math.max(0, 1 - k * k); x.translate(p.x, p.y); x.rotate(p.r);
+      x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore();
+    }
+    if (k < 1) requestAnimationFrame(frame); else c.remove();
+  })(t0);
+}
 function addToCart(it) {
   if (!cart.includes(it.id)) cart.push(it.id);
   if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -795,8 +875,11 @@ function closeCart() {
 function order() {
   const list = cartItems();
   if (!list.length) return;
-  haptic("medium");
-  writeSeller(list[0].buy || CONFIG.seller, CONFIG.cartText(list, cartTotals()));
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+  confetti();
+  const to = list[0].buy || CONFIG.seller, text = CONFIG.cartText(list, cartTotals());
+  // у Telegram даємо секунду подивитись на конфеті; у браузері відкриваємо одразу, інакше вкладку заблокують
+  if (tg) setTimeout(() => writeSeller(to, text), 900); else writeSeller(to, text);
 }
 $("cartBtn").addEventListener("click", () => { haptic(); openCart(); });
 $("cartSheet").addEventListener("click", (e) => {
@@ -1152,6 +1235,14 @@ if (UPD) {
   b.hidden = false;
   b.addEventListener("click", () => { haptic(); openLink(`https://t.me/${CONFIG.channel}/${UPD.id}`); });
 }
+
+// ---------- обкладинка ----------
+$("hero").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-hero]");
+  if (!b) return;
+  haptic();
+  openLink({ reviews: CONFIG.reviews, channel: `https://t.me/${CONFIG.channel}`, insta: CONFIG.instagram }[b.dataset.hero]);
+});
 
 // ---------- старт ----------
 renderChips();
