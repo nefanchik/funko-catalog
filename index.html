@@ -113,9 +113,9 @@
   .hero-top { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
   .hero-top img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid rgba(255,255,255,.85);
     box-shadow: 0 4px 14px rgba(0,0,0,.3); background: #fff; }
-  .hero h2 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -.02em; }
+  .hero h2 { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 900; letter-spacing: -.02em; }
   .hero p { margin: 2px 0 0; font-size: 13px; opacity: .92; line-height: 1.35; }
-  .hero-btns { display: flex; gap: 8px; margin-top: 14px; position: relative; z-index: 1; flex-wrap: wrap; }
+  .hero-btns { display: flex; gap: 8px; margin-top: 12px; position: relative; z-index: 1; flex-wrap: wrap; }
   .hero-btns button { background: rgba(255,255,255,.18); color: #fff; border-radius: 999px; padding: 8px 13px; font-size: 13px;
     font-weight: 600; backdrop-filter: blur(6px); }
   .hero-btns button:first-child { background: #fff; color: #c62828; }
@@ -202,7 +202,7 @@
     padding: 12px 18px; font-weight: 600; }
   #infoSheet { z-index: 32; }
   #subSheet { z-index: 32; }
-  @media (max-width: 420px) { .brand #count { display: none; } }
+  .brand #count { display: none; }
   .sub-list { overflow-y: auto; padding: 0 16px 20px; }
   :root:not(.tg) .sub-list { padding-bottom: 84px; }
   .sub-list p { color: var(--hint); font-size: 14px; margin: 0 0 12px; }
@@ -302,8 +302,8 @@
 
 <main>
   <section class="hero" id="hero">
-    <div class="hero-top"><img src="logo.jpg" alt="" onerror="this.remove()"><div><h2>22FunkoShop</h2>
-      <p>Оригінальні Funko Pop 🇺🇦<br>Відправка в день замовлення</p></div></div>
+    <div class="hero-top"><div><h2>Оригінальні Funko Pop 🇺🇦</h2>
+      <p><b id="heroCount"></b> в наявності · відправка в день замовлення</p></div></div>
     <div class="hero-btns"><button data-hero="reviews">⭐ Відгуки</button><button data-hero="channel">📣 Канал</button><button data-hero="insta">📸 Instagram</button></div>
   </section>
   <div class="sale-banner" id="saleBanner" hidden></div>
@@ -1233,6 +1233,7 @@ if (UPD) {
 }
 
 // ---------- обкладинка ----------
+$("heroCount").textContent = `${ITEMS.length} ${plural(ITEMS.length, "фігурка", "фігурки", "фігурок")}`;
 $("hero").addEventListener("click", (e) => {
   const b = e.target.closest("[data-hero]");
   if (!b) return;
