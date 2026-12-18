@@ -40,7 +40,7 @@ export default {
       if (url.pathname === "/run" && env.WEBHOOK_SECRET && url.searchParams.get("key") === env.WEBHOOK_SECRET) {
         return json(await tick(env));
       }
-      return new Response("22FunkoShop bot", { status: 200 });
+      return new Response("22Funko bot", { status: 200 });
     } catch (e) {
       return json({ error: String(e) }, 500);
     }
@@ -134,7 +134,7 @@ async function onUpdate(u, env) {
   }
   return tg(env, "sendMessage", {
     chat_id, parse_mode: "HTML",
-    text: "Привіт! 👋 Це <b>22FunkoShop</b> — каталог фігурок Funko Pop.\n\n" +
+    text: "Привіт! 👋 Це <b>22Funko</b> — каталог фігурок Funko Pop.\n\n" +
       "🛍 Шукайте за назвою чи номером, додавайте в кошик і оформлюйте одним повідомленням.\n" +
       "🔔 Натисніть дзвіночок у каталозі — і я напишу, щойно з'явиться фігурка, яка вас цікавить.",
     reply_markup: openBtn("🛍 Відкрити каталог", CATALOG),
