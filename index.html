@@ -14,7 +14,7 @@
     --card: #23232e;
     --text: #f3f3f6;
     --hint: #9a9aab;
-    --accent: #8f6bff;
+    --accent: #e53935;
     --accent-text: #ffffff;
     --price: #ffc94d;
     --line: rgba(255,255,255,.08);
@@ -509,8 +509,6 @@ if (tg) {
     if (p.secondary_bg_color) { r.setProperty("--bg2", p.secondary_bg_color); r.setProperty("--card", p.secondary_bg_color); }
     if (p.text_color) r.setProperty("--text", p.text_color);
     if (p.hint_color) r.setProperty("--hint", p.hint_color);
-    if (p.button_color) r.setProperty("--accent", p.button_color);
-    if (p.button_text_color) r.setProperty("--accent-text", p.button_text_color);
     if (tg.colorScheme === "light") { r.setProperty("--price", "#c77b00"); r.setProperty("--line", "rgba(0,0,0,.08)"); }
     try { tg.setHeaderColor("bg_color"); tg.setBackgroundColor(p.bg_color || "#17171f"); } catch (e) {}
   };
@@ -825,7 +823,7 @@ function updateMain() {
     else { text = `🛒 У кошик · ${it.price} грн`; mainAction = () => addToCart(it); }
   } else if (n) { text = `🛒 Кошик: ${n} шт · ${cartSum()} грн`; mainAction = openCart; }
   if (tg) {
-    if (text) tg.MainButton.setParams({ text, is_visible: true }); else tg.MainButton.hide();
+    if (text) tg.MainButton.setParams({ text, is_visible: true, color: "#e53935", text_color: "#ffffff" }); else tg.MainButton.hide();
     if (zoomOpen || infoOpen || subOpen || cartOpen || it) tg.BackButton.show(); else tg.BackButton.hide();
   } else {
     $("buyBtn").textContent = text;
