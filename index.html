@@ -36,15 +36,13 @@
   /* У звичайному браузері гортається лише список, а шапка стоїть на місці:
      так фігурки не пролазять над шапкою під прозорою панеллю браузера */
   html:not(.tg), html:not(.tg) body { height: 100%; overflow: hidden; }
-  html:not(.tg) body { display: flex; flex-direction: column; }
-  html:not(.tg) header { position: relative; flex: none; }
-  html:not(.tg) main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  html:not(.tg) #page { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   header { position: sticky; top: 0; z-index: 5; background: var(--bg);
-    padding: 12px 16px 8px; border-bottom: 1px solid var(--line); }
-  .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-  .brand h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
-  .brand h1 img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; background: var(--bg2); }
-  .brand span { color: var(--hint); font-size: 13px; white-space: nowrap; }
+    padding: 10px 16px 8px; border-bottom: 1px solid var(--line); }
+  .top-row { display: flex; align-items: center; gap: 8px; }
+  .top-row .search { flex: 1; min-width: 0; }
+  .top-row .right { display: flex; align-items: center; gap: 6px; flex: none; }
+  #count { display: none; }
   .search { display: flex; align-items: center; gap: 8px; background: var(--bg2);
     border-radius: 12px; padding: 0 12px; height: 40px; }
   .search svg { flex: none; opacity: .55; }
@@ -103,7 +101,7 @@
   .card .add.on { background: var(--accent); color: var(--accent-text); font-weight: 700; }
   .card .add:active { transform: scale(.85); }
 
-  .hero { position: relative; overflow: hidden; border-radius: 20px; padding: 18px 16px 16px; margin-bottom: 16px; color: #fff;
+  .hero { position: relative; overflow: hidden; border-radius: 20px; padding: 16px 16px 14px; margin: 12px 12px 2px; color: #fff;
     background: radial-gradient(120% 140% at 100% 0%, #ff6a5c 0%, #e53935 38%, #8e1414 100%);
     box-shadow: 0 10px 30px rgba(229,57,53,.35); animation: cardIn .5s cubic-bezier(.2,.8,.2,1) both; }
   .hero::before { content: ""; position: absolute; right: -40px; top: -40px; width: 170px; height: 170px; border-radius: 50%;
@@ -113,7 +111,7 @@
   .hero-top { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
   .hero-top img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid rgba(255,255,255,.85);
     box-shadow: 0 4px 14px rgba(0,0,0,.3); background: #fff; }
-  .hero h2 { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 900; letter-spacing: -.02em; }
+  .hero h2 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 900; letter-spacing: -.02em; }
   .hero p { margin: 2px 0 0; font-size: 13px; opacity: .92; line-height: 1.35; }
   .hero-btns { display: flex; gap: 8px; margin-top: 12px; position: relative; z-index: 1; flex-wrap: wrap; }
   .hero-btns button { background: rgba(255,255,255,.18); color: #fff; border-radius: 999px; padding: 8px 13px; font-size: 13px;
@@ -192,7 +190,6 @@
   .tg .buy { display: none !important; }
   .buy button { width: 100%; max-width: 640px; display: block; margin: 0 auto; background: var(--accent);
     color: var(--accent-text); border-radius: 12px; padding: 14px; font-weight: 700; font-size: 16px; }
-  .brand .right { display: flex; align-items: center; gap: 10px; }
   .card .badges { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; }
   .card .badges span { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 8px; }
   .card .b-new { background: #3fbf6f; color: #fff; }
@@ -202,7 +199,6 @@
     padding: 12px 18px; font-weight: 600; }
   #infoSheet { z-index: 32; }
   #subSheet { z-index: 32; }
-  .brand #count { display: none; }
   .sub-list { overflow-y: auto; padding: 0 16px 20px; }
   :root:not(.tg) .sub-list { padding-bottom: 84px; }
   .sub-list p { color: var(--hint); font-size: 14px; margin: 0 0 12px; }
@@ -273,14 +269,21 @@
 </style>
 </head>
 <body>
+<div id="page">
+<section class="hero" id="hero">
+  <div class="hero-top"><img src="logo.jpg" alt="" onerror="this.remove()"><div><h2>22FunkoShop</h2>
+    <p>Оригінальні Funko Pop 🇺🇦 · <b id="heroCount"></b><br>Відправка в день замовлення</p></div></div>
+  <div class="hero-btns"><button data-hero="reviews">⭐ Відгуки</button><button data-hero="channel">📣 Канал</button><button data-hero="insta">📸 Instagram</button></div>
+</section>
 <header>
-  <div class="brand"><h1><img src="logo.jpg" alt="" onerror="this.remove()">22FunkoShop</h1>
-    <div class="right"><span id="count"></span><button class="cart-btn" id="infoBtn" aria-label="Про магазин">ℹ️</button><button class="cart-btn" id="subBtn" aria-label="Сповіщення про новинки">🔔</button><button class="cart-btn" id="cartBtn" aria-label="Кошик">🛒<b id="cartBadge"></b></button></div></div>
+  <div class="top-row">
   <label class="search" id="searchBox">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Пошук: ім'я, фільм або номер" autocomplete="off" enterkeyhint="search">
+    <input id="q" type="search" placeholder="Пошук фігурки" autocomplete="off" enterkeyhint="search">
     <button class="clear" id="clear" type="button" aria-label="Очистити">×</button>
   </label>
+  <div class="right"><span id="count"></span><button class="cart-btn" id="infoBtn" aria-label="Про магазин">ℹ️</button><button class="cart-btn" id="subBtn" aria-label="Сповіщення про новинки">🔔</button><button class="cart-btn" id="cartBtn" aria-label="Кошик">🛒<b id="cartBadge"></b></button></div>
+  </div>
   <div class="chips" id="chips"></div>
   <div class="bar">
     <select id="sort" aria-label="Сортування">
@@ -301,17 +304,13 @@
 </header>
 
 <main>
-  <section class="hero" id="hero">
-    <div class="hero-top"><div><h2>Оригінальні Funko Pop 🇺🇦</h2>
-      <p><b id="heroCount"></b> в наявності · відправка в день замовлення</p></div></div>
-    <div class="hero-btns"><button data-hero="reviews">⭐ Відгуки</button><button data-hero="channel">📣 Канал</button><button data-hero="insta">📸 Instagram</button></div>
-  </section>
   <div class="sale-banner" id="saleBanner" hidden></div>
   <button class="upd-banner" id="updBanner" hidden></button>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" hidden><b>🔍</b><span id="emptyText"></span><br><button class="ask" id="askBtn" hidden>✉️ Запитати продавця</button></div>
   <button class="more" id="more" hidden>Показати ще</button>
 </main>
+</div>
 
 <section class="detail" id="detail" aria-modal="true" role="dialog">
   <div class="gallery" id="gallery"></div>
@@ -594,7 +593,9 @@ function setCat(c) {
   state.shown = PAGE;
   renderChips();
   render();
-  (tg ? window : document.querySelector("main")).scrollTo({ top: 0 });
+  // прокрутити до початку списку, але не показувати знову банер, якщо його вже прогорнули
+  const sc = tg ? window : $("page"), cur = tg ? scrollY : sc.scrollTop, heroEnd = $("hero").offsetTop + $("hero").offsetHeight;
+  sc.scrollTo({ top: Math.min(cur, heroEnd) });
 }
 
 function openCats() {
@@ -655,7 +656,6 @@ function render() {
   const list = filtered();
   $("count").textContent = `${list.length} ${plural(list.length, "фігурка", "фігурки", "фігурок")}`;
   $("grid").innerHTML = list.slice(0, state.shown).map(cardHTML).join("");
-  $("hero").hidden = !!(state.q || state.cat);
   $("empty").hidden = list.length > 0;
   if (!list.length) {
     const fav = state.cat === "@fav" && !state.q;
@@ -680,7 +680,7 @@ function loadMore() {
 }
 $("more").addEventListener("click", loadMore);
 new IntersectionObserver((e) => { if (e[0].isIntersecting && !$("more").hidden) loadMore(); },
-  { root: tg ? null : document.querySelector("main"), rootMargin: "600px" }).observe($("more"));
+  { root: tg ? null : $("page"), rootMargin: "600px" }).observe($("more"));
 
 let qTimer;
 $("q").addEventListener("input", (e) => {
