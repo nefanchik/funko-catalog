@@ -70,6 +70,7 @@ jobs:
           cp -r index.html data.js photos _site/
           cp logo.jpg _site/ 2>/dev/null || true
           cp updates.js _site/ 2>/dev/null || true
+          cp viber.html _site/
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.need.outputs.deploy == 'true'
