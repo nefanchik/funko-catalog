@@ -5,7 +5,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 // Колір кнопки за словом у її тексті; решта посилань лишаються звичайними посиланнями
 // Суцільний фон Telegram дає лише стилю primary (колір теми); danger і success — напівпрозорі
-const BUTTONS = [["ПРИДБАТИ", "danger"], ["ДОДАТКОВІ", "danger"], ["КАТАЛОГ", "primary"]];
+const BUTTONS = [["ПРИДБАТИ", "danger"], ["ДОДАТКОВІ", "danger"], ["КАТАЛОГ", "danger"]];
 const INLINE = { bold: "b", italic: "i", underline: "u", strikethrough: "s", spoiler: "tg-spoiler", code: "code" };
 
 const buttonFor = (text, e) => {
