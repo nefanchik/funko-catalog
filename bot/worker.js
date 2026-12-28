@@ -20,7 +20,7 @@ export default {
     try {
       if (url.pathname === "/tg" && req.method === "POST") {
         if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return new Response("forbidden", { status: 403 });
-        await onUpdate(await req.json(), env, ctx);
+        await onUpdate(await req.json(), env);
         return new Response("ok");
       }
       if (url.pathname === "/api/subs" && req.method === "POST") {
@@ -119,13 +119,17 @@ function describe(s) {
 }
 
 // ---------- повідомлення боту ----------
-async function onUpdate(u, env, ctx) {
+async function onUpdate(u, env) {
   const m = u.message;
   if (!m || !m.chat || m.chat.type !== "private") return;
   const text = (m.text || "").trim();
   const chat_id = m.chat.id;
   if (m.photo && m.from && OWNERS.includes((m.from.username || "").toLowerCase())) {
-    ctx.waitUntil(collectPost(env, m));
+    const q = env.POSTS.get(env.POSTS.idFromName(String(chat_id)));
+    await q.fetch("https://queue/add", { method: "POST", body: JSON.stringify({
+      mid: m.message_id, chat: chat_id, gid: m.media_group_id || "m" + m.message_id,
+      photo: m.photo[m.photo.length - 1].file_id, text: m.caption || "", ents: m.caption_entities || [],
+    }) });
     return;
   }
   if (/^\/stop\b/.test(text)) {
@@ -150,35 +154,56 @@ async function onUpdate(u, env, ctx) {
 }
 
 // ---------- пости з кнопками (лише для власника) ----------
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const QUIET = 4000; // стільки чекаємо після останнього повідомлення, щоб дійшли всі фото й усі пости
+const PACE = 1200;  // пауза між постами: Telegram дозволяє приблизно одне повідомлення на секунду в чат
 
-// Альбом приходить окремими повідомленнями: складаємо їх у базу, чекаємо решту, і збирає пост лише одне з них
-async function collectPost(env, m) {
-  const gid = `${m.chat.id}:${m.media_group_id || "m" + m.message_id}`;
-  const part = { photo: m.photo[m.photo.length - 1].file_id, text: m.caption || "", ents: m.caption_entities || [] };
-  await env.DB.prepare("INSERT OR IGNORE INTO post_parts (gid, mid, body) VALUES (?, ?, ?)").bind(gid, m.message_id, JSON.stringify(part)).run();
-  if (m.media_group_id) await sleep(4000);
-  const [got] = await env.DB.batch([
-    env.DB.prepare("SELECT mid, body FROM post_parts WHERE gid = ? ORDER BY mid").bind(gid),
-    env.DB.prepare("DELETE FROM post_parts WHERE gid = ?").bind(gid),
-  ]);
-  if (!got.results.length) return; // уже зібрало інше повідомлення альбому
-  const parts = got.results.map((r) => JSON.parse(r.body));
+// Черга (Durable Object, окрема на кожен чат): пости переробляються по одному в порядку надсилання
+export class PostQueue {
+  constructor(state, env) { this.store = state.storage; this.env = env; }
+
+  async fetch(req) {
+    const part = await req.json();
+    await this.store.put("p:" + String(part.mid).padStart(12, "0"), part);
+    await this.store.put("last", Date.now());
+    if ((await this.store.getAlarm()) === null) await this.store.setAlarm(Date.now() + QUIET);
+    return new Response("ok");
+  }
+
+  async alarm() {
+    const idle = Date.now() - ((await this.store.get("last")) || 0);
+    if (idle < QUIET) return this.store.setAlarm(Date.now() + QUIET - idle);
+    const all = [...(await this.store.list({ prefix: "p:" }))]; // ключі вже впорядковані за номером повідомлення
+    if (!all.length) return;
+    const group = all.filter(([, p]) => p.gid === all[0][1].gid);
+    const wait = await convertPost(this.env, group.map(([, p]) => p), (await this.store.get("tries")) || 0);
+    if (wait) {
+      await this.store.put("tries", ((await this.store.get("tries")) || 0) + 1);
+      return this.store.setAlarm(Date.now() + wait);
+    }
+    await this.store.delete([...group.map(([k]) => k), "tries"]);
+    if (all.length > group.length) await this.store.setAlarm(Date.now() + PACE);
+  }
+}
+
+// Повертає 0, якщо з постом закінчено, або скільки мс зачекати перед новою спробою
+async function convertPost(env, parts, tries) {
+  const chat_id = parts[0].chat;
+  const fail = async (text) => {
+    await tg(env, "sendMessage", { chat_id, text, reply_parameters: { message_id: parts[0].mid, allow_sending_without_reply: true } });
+    return 0;
+  };
   const main = parts.find((p) => p.text);
-  const fail = (text) => tg(env, "sendMessage", { chat_id: m.chat.id, text, reply_parameters: { message_id: got.results[0].mid, allow_sending_without_reply: true } });
   if (!main || !hasButtons(main.text, main.ents))
     return fail("Не бачу в цьому пості посилань ПРИДБАТИ / ДОДАТКОВІ ФОТО / КАТАЛОГ, тому не знаю, що зробити кнопками.");
-  const payload = { chat_id: m.chat.id, rich_message: toRich(main.text, main.ents, parts.map((p) => p.photo)) };
-  let info = {};
-  for (let i = 0; i < 3; i++) {
-    const res = await tg(env, "sendRichMessage", payload);
-    info = await res.json().catch(() => ({}));
-    if (info.ok) return;
-    if (res.status !== 429) break;
-    const wait = (info.parameters && info.parameters.retry_after) || 1;
-    if (wait > 8) break;
-    await sleep(wait * 1000 + 300);
+  const res = await tg(env, "sendRichMessage", { chat_id, rich_message: toRich(main.text, main.ents, parts.map((p) => p.photo)) });
+  const info = await res.json().catch(() => ({}));
+  if (info.ok) {
+    // новий пост уже надіслано — прибираємо пересланий оригінал із чату з ботом
+    await tg(env, "deleteMessages", { chat_id, message_ids: parts.map((p) => p.mid) });
+    return 0;
   }
+  if ((res.status === 429 || res.status >= 500) && tries < 8)
+    return (((info.parameters && info.parameters.retry_after) || 3) + 1) * 1000;
   console.log("sendRichMessage", JSON.stringify(info));
   return fail("Не вийшло переробити цей пост 😔\nTelegram відповів: " + (info.description || "невідома помилка"));
 }

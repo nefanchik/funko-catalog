@@ -11,3 +11,12 @@ crons = ["*/5 * * * *"]
 binding = "DB"
 database_name = "funko-bot"
 database_id = "c0a6075c-7afd-4c22-b4e8-cb85359f556d"
+
+# Черга постів, які бот переробляє на пости з кнопками
+[[durable_objects.bindings]]
+name = "POSTS"
+class_name = "PostQueue"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PostQueue"]
