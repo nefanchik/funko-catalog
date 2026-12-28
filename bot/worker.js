@@ -5,7 +5,7 @@
 //  • кожні 5 хвилин перевіряє каталог і пише підписникам про нові фігурки.
 // Секрети (wrangler secret put): BOT_TOKEN, WEBHOOK_SECRET.
 
-import { toRich, hasButtons } from "./posts.js";
+import { toRich, hasButtons, onlyEmoji } from "./posts.js";
 
 const CATALOG = "https://nefanchik.github.io/funko-catalog/";
 const ALLOWED_ORIGIN = "https://nefanchik.github.io";
@@ -124,8 +124,20 @@ async function onUpdate(u, env) {
   if (!m || !m.chat || m.chat.type !== "private") return;
   const text = (m.text || "").trim();
   const chat_id = m.chat.id;
-  if (m.photo && m.from && OWNERS.includes((m.from.username || "").toLowerCase())) {
-    const q = env.POSTS.get(env.POSTS.idFromName(String(chat_id)));
+  const owner = m.from && OWNERS.includes((m.from.username || "").toLowerCase());
+  const queue = () => env.POSTS.get(env.POSTS.idFromName(String(chat_id)));
+  // Власник надіслав самі анімовані емодзі — це нові іконки для кнопок
+  const icons = owner && m.text ? onlyEmoji(m.text, m.entities) : null;
+  if (icons || (owner && /^\/noicon\b/.test(text))) {
+    if (icons && icons.length !== 1 && icons.length !== 3)
+      return tg(env, "sendMessage", { chat_id, text: "Надішліть 1 емодзі (для всіх кнопок) або 3: ПРИДБАТИ, ДОДАТКОВІ ФОТО, КАТАЛОГ." });
+    await queue().fetch("https://queue/icons", { method: "POST", body: JSON.stringify(icons || []) });
+    return tg(env, "sendMessage", { chat_id, text: icons
+      ? "✅ Запам'ятав! Ставитиму " + (icons.length === 1 ? "цю іконку в усі кнопки." : "ці іконки в кнопки.") + "\nЩоб повернути іконки з самого поста — /noicon"
+      : "✅ Добре, братиму іконки з самого поста." });
+  }
+  if (m.photo && owner) {
+    const q = queue();
     await q.fetch("https://queue/add", { method: "POST", body: JSON.stringify({
       mid: m.message_id, chat: chat_id, gid: m.media_group_id || "m" + m.message_id,
       photo: m.photo[m.photo.length - 1].file_id, text: m.caption || "", ents: m.caption_entities || [],
@@ -162,6 +174,10 @@ export class PostQueue {
   constructor(state, env) { this.store = state.storage; this.env = env; }
 
   async fetch(req) {
+    if (new URL(req.url).pathname === "/icons") {
+      await this.store.put("icons", await req.json());
+      return new Response("ok");
+    }
     const part = await req.json();
     await this.store.put("p:" + String(part.mid).padStart(12, "0"), part);
     await this.store.put("last", Date.now());
@@ -175,7 +191,7 @@ export class PostQueue {
     const all = [...(await this.store.list({ prefix: "p:" }))]; // ключі вже впорядковані за номером повідомлення
     if (!all.length) return;
     const group = all.filter(([, p]) => p.gid === all[0][1].gid);
-    const wait = await convertPost(this.env, group.map(([, p]) => p), (await this.store.get("tries")) || 0);
+    const wait = await convertPost(this.env, group.map(([, p]) => p), (await this.store.get("tries")) || 0, (await this.store.get("icons")) || []);
     if (wait) {
       await this.store.put("tries", ((await this.store.get("tries")) || 0) + 1);
       return this.store.setAlarm(Date.now() + wait);
@@ -186,7 +202,7 @@ export class PostQueue {
 }
 
 // Повертає 0, якщо з постом закінчено, або скільки мс зачекати перед новою спробою
-async function convertPost(env, parts, tries) {
+async function convertPost(env, parts, tries, icons) {
   const chat_id = parts[0].chat;
   const fail = async (text) => {
     await tg(env, "sendMessage", { chat_id, text, reply_parameters: { message_id: parts[0].mid, allow_sending_without_reply: true } });
@@ -195,7 +211,7 @@ async function convertPost(env, parts, tries) {
   const main = parts.find((p) => p.text);
   if (!main || !hasButtons(main.text, main.ents))
     return fail("Не бачу в цьому пості посилань ПРИДБАТИ / ДОДАТКОВІ ФОТО / КАТАЛОГ, тому не знаю, що зробити кнопками.");
-  const res = await tg(env, "sendRichMessage", { chat_id, rich_message: toRich(main.text, main.ents, parts.map((p) => p.photo)) });
+  const res = await tg(env, "sendRichMessage", { chat_id, rich_message: toRich(main.text, main.ents, parts.map((p) => p.photo), icons) });
   const info = await res.json().catch(() => ({}));
   if (info.ok) {
     // новий пост уже надіслано — прибираємо пересланий оригінал із чату з ботом
