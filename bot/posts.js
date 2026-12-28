@@ -4,7 +4,7 @@
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // Колір кнопки за словом у її тексті; решта посилань лишаються звичайними посиланнями
-const BUTTONS = [["ПРИДБАТИ", "success"], ["ДОДАТКОВІ", "primary"], ["КАТАЛОГ", ""]];
+const BUTTONS = [["ПРИДБАТИ", "danger"], ["ДОДАТКОВІ", "danger"], ["КАТАЛОГ", "danger"]];
 const INLINE = { bold: "b", italic: "i", underline: "u", strikethrough: "s", spoiler: "tg-spoiler", code: "code" };
 
 const buttonFor = (text, e) => {
