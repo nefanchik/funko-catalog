@@ -167,7 +167,8 @@ def pick_thumb(photo):
     # Найбільший розмір, не ширший за 800px — для сітки цього досить
     sizes = [s for s in photo.sizes if isinstance(s, (types.PhotoSize, types.PhotoSizeProgressive))]
     small = [s for s in sizes if max(s.w, s.h) <= 800]
-    return max(small or sizes, key=lambda s: s.w * s.h)
+    # Telethon мовчки пропускає PhotoSizeProgressive, якщо передати сам розмір, тож віддаємо його літеру
+    return max(small or sizes, key=lambda s: s.w * s.h).type
 
 
 async def resolve_channel(client, ref):
