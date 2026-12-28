@@ -1,12 +1,16 @@
 // Бот @funko22ua_bot на Cloudflare Workers.
 //  • відповідає на /start, /stop, /subs;
 //  • зберігає підписки на новинки (їх надсилає каталог);
+//  • власнику: перетворює пересланий пост на пост із кнопками (posts.js);
 //  • кожні 5 хвилин перевіряє каталог і пише підписникам про нові фігурки.
 // Секрети (wrangler secret put): BOT_TOKEN, WEBHOOK_SECRET.
+
+import { toRich, hasButtons } from "./posts.js";
 
 const CATALOG = "https://nefanchik.github.io/funko-catalog/";
 const ALLOWED_ORIGIN = "https://nefanchik.github.io";
 const CHANNEL = "funko22ua";
+const OWNERS = ["nefanchiks", "nefanchik"]; // кому бот переробляє пости
 const SEND_PER_RUN = 35; // безкоштовний Cloudflare дозволяє ~50 запитів назовні за раз
 
 export default {
@@ -16,7 +20,7 @@ export default {
     try {
       if (url.pathname === "/tg" && req.method === "POST") {
         if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return new Response("forbidden", { status: 403 });
-        await onUpdate(await req.json(), env);
+        await onUpdate(await req.json(), env, ctx);
         return new Response("ok");
       }
       if (url.pathname === "/api/subs" && req.method === "POST") {
@@ -115,11 +119,15 @@ function describe(s) {
 }
 
 // ---------- повідомлення боту ----------
-async function onUpdate(u, env) {
+async function onUpdate(u, env, ctx) {
   const m = u.message;
   if (!m || !m.chat || m.chat.type !== "private") return;
   const text = (m.text || "").trim();
   const chat_id = m.chat.id;
+  if (m.photo && m.from && OWNERS.includes((m.from.username || "").toLowerCase())) {
+    ctx.waitUntil(collectPost(env, m));
+    return;
+  }
   if (/^\/stop\b/.test(text)) {
     await env.DB.prepare("DELETE FROM subs WHERE user_id = ?").bind(m.from.id).run();
     return tg(env, "sendMessage", { chat_id, text: "🔕 Ви відписались від сповіщень про новинки.\n\nПідписатися знову можна в каталозі — кнопка 🔔." });
@@ -139,6 +147,40 @@ async function onUpdate(u, env) {
       "🔔 Натисніть дзвіночок у каталозі — і я напишу, щойно з'явиться фігурка, яка вас цікавить.",
     reply_markup: openBtn("🛍 Відкрити каталог", CATALOG),
   });
+}
+
+// ---------- пости з кнопками (лише для власника) ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Альбом приходить окремими повідомленнями: складаємо їх у базу, чекаємо решту, і збирає пост лише одне з них
+async function collectPost(env, m) {
+  const gid = `${m.chat.id}:${m.media_group_id || "m" + m.message_id}`;
+  const part = { photo: m.photo[m.photo.length - 1].file_id, text: m.caption || "", ents: m.caption_entities || [] };
+  await env.DB.prepare("INSERT OR IGNORE INTO post_parts (gid, mid, body) VALUES (?, ?, ?)").bind(gid, m.message_id, JSON.stringify(part)).run();
+  if (m.media_group_id) await sleep(4000);
+  const [got] = await env.DB.batch([
+    env.DB.prepare("SELECT mid, body FROM post_parts WHERE gid = ? ORDER BY mid").bind(gid),
+    env.DB.prepare("DELETE FROM post_parts WHERE gid = ?").bind(gid),
+  ]);
+  if (!got.results.length) return; // уже зібрало інше повідомлення альбому
+  const parts = got.results.map((r) => JSON.parse(r.body));
+  const main = parts.find((p) => p.text);
+  const fail = (text) => tg(env, "sendMessage", { chat_id: m.chat.id, text, reply_parameters: { message_id: got.results[0].mid, allow_sending_without_reply: true } });
+  if (!main || !hasButtons(main.text, main.ents))
+    return fail("Не бачу в цьому пості посилань ПРИДБАТИ / ДОДАТКОВІ ФОТО / КАТАЛОГ, тому не знаю, що зробити кнопками.");
+  const payload = { chat_id: m.chat.id, rich_message: toRich(main.text, main.ents, parts.map((p) => p.photo)) };
+  let info = {};
+  for (let i = 0; i < 3; i++) {
+    const res = await tg(env, "sendRichMessage", payload);
+    info = await res.json().catch(() => ({}));
+    if (info.ok) return;
+    if (res.status !== 429) break;
+    const wait = (info.parameters && info.parameters.retry_after) || 1;
+    if (wait > 8) break;
+    await sleep(wait * 1000 + 300);
+  }
+  console.log("sendRichMessage", JSON.stringify(info));
+  return fail("Не вийшло переробити цей пост 😔\nTelegram відповів: " + (info.description || "невідома помилка"));
 }
 
 // ---------- перевірка новинок і розсилка ----------
